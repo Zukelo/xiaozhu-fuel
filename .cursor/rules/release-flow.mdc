@@ -1,0 +1,27 @@
+---
+description: 功能在 dev 上开发；每个版本在 release 分支上打附注标签，由 GitHub Actions 发布并固定源码
+alwaysApply: true
+---
+
+# 分支、标签与发布
+
+完整步骤见 `docs/release-process.md`。
+
+- 日常开发在 `dev`。功能可以先开 `feature/*`，完成后合回 `dev`。
+- `main` 只保留已经发布的最高版本，并且只能快进到对应的版本分支。
+- 每个版本使用长期分支 `release/X.Y`。`vX.Y.Z` 的热修复提交写在这条分支上。
+- 发布点使用附注标签 `vX.Y.Z`，标签消息写明这一版的变化。标签指向的提交必须已经在 `release/X.Y` 上。
+- 先推送版本分支，再推送标签。标签推送触发 `.github/workflows/release.yml`，由它创建 GitHub Release。
+- 标签和已发布的 Release 不再移动、不再删除。旧版本热修复不改 `main`。
+- 版本分支上的修复若在 `dev` 里仍然存在，把该提交拣选到 `dev`。
+
+```text
+# ❌ 在 main 上写功能，或只在 dev 上修改后当作旧版已经修复
+git checkout main
+
+# ✅ 1.2 的热修复留在版本分支，再打附注标签
+git checkout release/1.2
+git tag -a v1.2.1 -m "修正里程相等时仍能保存的问题。"
+git push origin release/1.2
+git push origin v1.2.1
+```

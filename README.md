@@ -31,8 +31,9 @@
 xiaozhu_fuel_log/
 ├── README.md
 ├── .gitignore
+├── .github/workflows/      标签推送后的发布工作流
 ├── .cursor/rules/          始终生效的实现规则
-├── docs/                   需求、口径、校验、页面
+├── docs/                   需求、口径、校验、页面、发布
 ├── XiaozhuFuel/
 │   ├── App/                入口和 Tab
 │   ├── Features/           首页、记录、统计、车辆、设置
@@ -56,6 +57,11 @@ xiaozhu_fuel_log/
 | [docs/validation.md](docs/validation.md) | 字段、默认值、拒绝和提示 |
 | [docs/information-architecture.md](docs/information-architecture.md) | 页面线框和跳转 |
 | [docs/research.md](docs/research.md) | 待验证假设和访谈提纲 |
+| [docs/release-process.md](docs/release-process.md) | 分支、附注标签、热修复和 Actions |
+
+## 分支与发布
+
+日常开发在 `dev`。每个版本保留 `release/X.Y`，用附注标签 `vX.Y.Z` 固定源码，由 GitHub Actions 创建 Release。指定版本的热修复写回那条版本分支。步骤见 [docs/release-process.md](docs/release-process.md)。
 
 ## 实现规则
 
@@ -63,3 +69,4 @@ xiaozhu_fuel_log/
 
 - [.cursor/rules/code-comments.mdc](.cursor/rules/code-comments.mdc)：文件头写作者「吊儿郎当」，类型和函数写清用途、输入、输出和失败结果
 - [.cursor/rules/performance.mdc](.cursor/rules/performance.mdc)：同一辆车排序一次、单遍扫描，统计不另存一份
+- [.cursor/rules/release-flow.mdc](.cursor/rules/release-flow.mdc)：开发在 `dev`，发布和热修复走版本分支与附注标签

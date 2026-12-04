@@ -12,5 +12,6 @@
 | [validation.md](validation.md) | 写保存前检查和 `ValidationTests` 之前 |
 | [information-architecture.md](information-architecture.md) | 做页面和空状态之前 |
 | [research.md](research.md) | 做用户访谈时。里面的画像是假设，不是调研结论 |
+| [release-process.md](release-process.md) | 开分支、打标签、发布或热修复之前 |
 
 计算和校验互相引用：能不能保存看校验文档，保存之后如何出数看计算文档。

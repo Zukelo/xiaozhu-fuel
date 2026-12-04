@@ -1,0 +1,87 @@
+# 由附注标签发布版本，并把源码固定在该标签上。
+# 触发前，对应的 release/X.Y 必须已经推送到远程。
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: 校验标签并发布
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出标签和全部历史
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: 确认附注标签落在对应版本分支上
+        id: pin
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "标签必须是 v主版本.次版本.修订号，当前是 ${TAG}。"
+            exit 1
+          fi
+
+          version_branch="release/${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+
+          if [[ "$(git cat-file -t "$TAG")" != "tag" ]]; then
+            echo "必须使用附注标签：git tag -a ${TAG} -m \"变化说明\""
+            exit 1
+          fi
+
+          message="$(git tag -l --format='%(contents)' "$TAG")"
+          if [[ -z "${message//[[:space:]]/}" ]]; then
+            echo "附注标签的消息需要写明 ${TAG} 的变化。"
+            exit 1
+          fi
+
+          if ! git fetch origin "$version_branch"; then
+            echo "远程没有 ${version_branch}。先推送版本分支，再推送标签。"
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/${version_branch}"; then
+            echo "${TAG} 指向的提交不在 ${version_branch} 上，不能发布。"
+            exit 1
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "${TAG} 已经有 Release。标签不能移动后再次发布。"
+            exit 1
+          fi
+
+          highest="$(git tag -l | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [[ "$highest" == "$TAG" ]]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "版本 ${TAG} 固定提交 ${GITHUB_SHA}"
+          echo "版本分支 ${version_branch}"
+
+      - name: 创建 GitHub Release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            --verify-tag \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes-from-tag \
+            --latest="${{ steps.pin.outputs.latest }}"
