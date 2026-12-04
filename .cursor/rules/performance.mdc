@@ -1,0 +1,31 @@
+---
+description: 油耗计算与列表保持更优的时间、空间和分配，且不改变已写明的加满法口径
+alwaysApply: true
+---
+
+# 内存、算法与性能
+
+在不改变 `docs/fuel-calculation.md` 口径的前提下，选择时间、内存和分配更优的实现。
+
+- 同一辆车先按里程排序，再单遍扫描。时间 O(n log n)，区间结果额外空间 O(k)。禁止对每条记录重新扫描全表。
+- 统计由记录推导，不另存一份会过期的结果。
+- 列表懒加载。录入过程不复制全部记录。
+- 记录量变大时，计算离开主线程。千条以内一次排序加单遍扫描即可，不为想象中的海量数据加缓存。
+- 复杂度相同时，选分配更少、不变量更清楚的写法。
+- 计算入口的注释写明时间成本、额外空间，以及是否修改入参。
+
+```swift
+// ❌ 每条记录都滤一遍全表，重复分配
+let value = records.map { current in
+    records.filter { $0.odometer <= current.odometer }
+}
+
+// ✅ 排序一次，随后只向前走
+let sorted = records.sorted { $0.odometer < $1.odometer }
+var lastFullIndex: Int?
+for index in sorted.indices where sorted[index].isFull {
+    defer { lastFullIndex = index }
+    guard let start = lastFullIndex else { continue }
+    // 只累加 (start, index] 这一段
+}
+```
