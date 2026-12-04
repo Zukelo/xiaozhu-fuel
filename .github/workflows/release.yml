@@ -37,7 +37,9 @@ jobs:
 
           version_branch="release/${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
 
-          if [[ "$(git cat-file -t "$TAG")" != "tag" ]]; then
+          # checkout 可能只留下被剥开的提交。重新取远程标签对象，才能分辨附注标签。
+          git fetch origin "refs/tags/${TAG}:refs/tags/${TAG}" --force
+          if [[ "$(git cat-file -t "refs/tags/${TAG}")" != "tag" ]]; then
             echo "必须使用附注标签：git tag -a ${TAG} -m \"变化说明\""
             exit 1
           fi
